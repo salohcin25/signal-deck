@@ -372,7 +372,7 @@ addEventListener('claude:export', e => e.detail.setRows('#llist', songs.map(s =>
 (async () => {
   renderViz(); setVol(st.vol); showCtl(); fit(); requestAnimationFrame(draw);
   try {
-    const r = await fetch('songs.json');
+    const r = await fetch('songs.json', {cache: 'no-cache'});
     songs = await r.json();
   } catch (e) { $('stat').textContent = 'Couldn\u2019t load the song list.'; return; }
   byN = new Map(songs.map(s => [s.n, s]));
