@@ -129,6 +129,7 @@ function toggle() {
   if (k === 'yt') playing ? P.yt.pauseVideo() : P.yt.playVideo();
   else if (k === 'sc') P.sc.toggle();
   else if (can(kind(s))) load(qi);
+  else if (P.embed && kind(s) === 'find') { toast('No link for this song yet. Skipping to the next one that plays.'); skipAhead(1); }
   else { setPlaying(!playing); if (playing) toast('This one opens in a new tab: use the button under the controls.'); }
 }
 function seekBy(sec) { const t = time(); seekTo(t.c + sec); }
@@ -212,7 +213,7 @@ function show() {
   $('npMeta').innerHTML = '<span>#' + s.n + '</span><span>Saved: ' + esc(s.foundIn) + (s.saved ? ' (' + esc(s.saved) + ')' : '') + '</span>' + (s.where ? '<span>Look on: ' + esc(s.where) + '</span>' : '') + (s.note ? '<span>' + esc(s.note.replace(/https?:\/\/\S+/g, '').replace(/[;:\s]+$/, '')) + '</span>' : '') + (st.bad[s.n] ? '<span style="color:var(--bad)">Marked broken</span>' : '');
   const out = $('openOut');
   const live = can(k);
-  out.hidden = live; out.href = /^https:\/\//.test(u) ? u : s.search.yt; out.textContent = (u ? 'Open on ' + (SRC_NAME[k] === 'Web link' ? 'its page' : SRC_NAME[k]) : 'Open a YouTube search') + ' \u2197';
+  out.hidden = live || (P.embed && k === 'find'); out.href = /^https:\/\//.test(u) ? u : s.search.yt; out.textContent = (u ? 'Open on ' + (SRC_NAME[k] === 'Web link' ? 'its page' : SRC_NAME[k]) : 'Open a YouTube search') + ' \u2197';
   $('fix').hidden = !(k === 'find' || st.bad[s.n] || k === 'bc' || k === 'web');
   $('fixMsg').innerHTML = k === 'find' ? '<b>Find it:</b> no link saved yet. Search, open the right match, copy its address and paste it here.'
     : st.bad[s.n] ? '<b>Fix it:</b> this link didn\u2019t load. Find another copy and paste its address here.'
