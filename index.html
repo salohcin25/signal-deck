@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Deck</title>
+<meta name="claude:search" content="A neon sci-fi music console for a personal list of songs that are not on Spotify. One queue plays songs from YouTube and SoundCloud with its own play, skip, seek, volume, shuffle and repeat controls, switchable animated visualizers, a searchable library with filters, playlists and keyboard shortcuts. Songs without a known link get a find-it step that searches YouTube, SoundCloud and Bandcamp. Like Winamp crossed with a spaceship dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05060f;--panel:#0c0f22;--panel2:#11163a;--line:#22306b;--ink:#e6f0ff;--mut:#8b9bd1;--cy:#25f4ee;--mg:#ff2bd6;--lime:#b6ff3b;--warn:#ffb020;--bad:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1a1060 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#062a3a 0,transparent 60%),var(--bg);color:var(--ink);font:17px/1.45 Rajdhani,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+a{color:var(--cy)}
+.app{max-width:1400px;margin:auto;padding:14px 16px 120px;display:grid;gap:14px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"top top" "deck lib" "queue lib"}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "deck" "queue" "lib"}}
+header{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+h1{font:800 clamp(24px,4vw,38px)/1.05 Orbitron,sans-serif;margin:0;letter-spacing:.04em;color:var(--cy);text-shadow:0 0 12px #25f4ee99,0 0 32px #25f4ee44}
+h1 b{color:var(--mg);text-shadow:0 0 12px #ff2bd699}
+.stat{color:var(--mut);font-size:15px}
+.mode{margin-left:auto;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:20px;color:var(--mut)}
+.mode.live{color:var(--lime);border-color:#b6ff3b66;box-shadow:0 0 10px #b6ff3b33}
+.panel{background:linear-gradient(180deg,#0f1430e6,#090c1fe6);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 0 0 1px #ffffff08,0 0 30px #1b2a8a22;padding:16px}
+h2{font:600 14px/1 Orbitron,sans-serif;letter-spacing:.06em;color:var(--mut);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+h2 span{margin-left:auto;font:500 14px Rajdhani,sans-serif;letter-spacing:0}
+.deck{grid-area:deck;position:relative;overflow:hidden}
+canvas#viz{display:block;width:100%;height:clamp(180px,30vw,300px);border-radius:12px;background:#03040b;border:1px solid #1a2457}
+.np{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;margin-top:14px;align-items:end}
+.np .t{font:800 clamp(22px,3.4vw,34px)/1.1 Orbitron,sans-serif;margin:0;overflow-wrap:anywhere;text-shadow:0 0 18px #ff2bd655}
+.np .a{font-size:20px;color:var(--cy);margin:0}
+.np .m{grid-column:1/-1;color:var(--mut);font-size:15px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;font:600 13px Orbitron,sans-serif;letter-spacing:.04em;padding:5px 10px;border-radius:8px;border:1px solid currentColor}
+.b-yt{color:#ff4d4d}.b-sc{color:#ff8a1f}.b-bc{color:#3bd5ff}.b-web{color:var(--mut)}.b-find{color:var(--warn)}
+.seek{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-variant-numeric:tabular-nums;color:var(--mut);font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:28px;flex:1}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--mg) var(--p,0%),#1d2554 var(--p,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--mg) var(--p,0%),#1d2554 var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;margin-top:-6px;box-shadow:0 0 10px var(--mg)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 10px var(--mg)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{min-height:46px;min-width:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;transition:box-shadow .15s,border-color .15s,transform .1s;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--cy);box-shadow:0 0 14px #25f4ee55}
+.btn:active{transform:scale(.96)}
+.btn.on{border-color:var(--lime);color:var(--lime);box-shadow:0 0 14px #b6ff3b44}
+.btn.big{min-width:64px;min-height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7ae8,var(--mg) 55%,#8a0f73);border:0;color:#fff;font-size:24px;box-shadow:0 0 22px #ff2bd6aa,0 0 60px #ff2bd644}
+.btn svg{width:20px;height:20px;fill:currentColor}
+.btn.big svg{width:28px;height:28px}
+.vol{display:flex;align-items:center;gap:8px;min-width:160px;flex:1;max-width:260px;margin-left:auto}
+.vizsel{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.vizsel button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--mut);font-weight:600}
+.vizsel button[aria-pressed=true]{color:var(--cy);border-color:var(--cy);box-shadow:0 0 10px #25f4ee44}
+.fix{margin-top:14px;border:1px dashed #ffb02088;border-radius:12px;padding:12px;background:#1a1405cc}
+.fix p{margin:0 0 8px}
+.fix .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fix input{flex:1;min-width:200px;min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#05070f}
+.note{color:var(--mut);font-size:14px;margin:8px 0 0}
+.queue{grid-area:queue}
+.lib{grid-area:lib;display:flex;flex-direction:column;max-height:calc(100vh - 90px);position:sticky;top:12px}
+@media(max-width:980px){.lib{max-height:none;position:static}}
+.filters{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.filters input{grid-column:1/-1}
+.filters input,.filters select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#05070f}
+.list{list-style:none;margin:10px 0 0;padding:0;overflow:auto;flex:1;min-height:200px;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 6px;border-bottom:1px solid #182050;cursor:pointer}
+.list li:hover{background:#121a44}
+.list li.cur{background:linear-gradient(90deg,#ff2bd622,transparent);box-shadow:inset 3px 0 0 var(--mg)}
+.list .n{font:600 12px Orbitron,sans-serif;color:var(--mut);width:3.2em;text-align:right}
+.list .s{line-height:1.2}
+.list .s b{display:block;overflow-wrap:anywhere}
+.list .s i{font-style:normal;color:var(--mut);font-size:14px}
+.list .dot{width:12px;height:12px;border-radius:50%;background:var(--warn);box-shadow:0 0 8px currentColor;color:var(--warn)}
+.dot.yt{background:#ff4d4d;color:#ff4d4d}.dot.sc{background:#ff8a1f;color:#ff8a1f}.dot.bc{background:#3bd5ff;color:#3bd5ff}.dot.web{background:var(--mut);color:var(--mut)}.dot.bad{background:var(--bad);color:var(--bad)}
+.list .act{display:flex;gap:4px}
+.list .act button{min-height:36px;min-width:36px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut)}
+.list .act button:hover{color:var(--cy);border-color:var(--cy)}
+.pl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pl button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:600}
+.pl button[aria-pressed=true]{border-color:var(--mg);color:var(--mg);box-shadow:0 0 10px #ff2bd644}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut);font-size:14px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+#site{position:fixed;right:14px;bottom:14px;z-index:20;width:220px;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 0 24px #000a}
+#site .cap{font-size:12px;color:var(--mut);padding:4px 8px;display:flex;justify-content:space-between}
+#site[hidden]{display:none}
+#ytbox,#scbox{width:220px}
+#ytbox iframe{width:220px;height:200px;display:block}
+#scbox iframe{width:220px;height:166px;display:block;border:0}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--cy);border-radius:16px;max-width:520px;width:calc(100% - 32px);box-shadow:0 0 40px #25f4ee44}
+dialog::backdrop{background:#000a}
+dialog input{width:100%;min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#05070f;margin:8px 0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px}
+kbd{font:600 13px Orbitron,sans-serif;border:1px solid var(--line);border-radius:6px;padding:3px 7px;background:#05070f}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0c0f22;border:1px solid var(--cy);padding:10px 16px;border-radius:12px;z-index:30;box-shadow:0 0 20px #25f4ee55;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <h1>SIGNAL<b>DECK</b></h1>
+  <span class="stat" id="stat">Loading your songs…</span>
+  <span class="mode" id="mode">Starting players…</span>
+  <button class="btn" id="keysBtn" title="Keyboard shortcuts">⌨ Keys</button>
+ </header>
+
+ <section class="panel deck" aria-label="Now playing">
+  <canvas id="viz" aria-hidden="true"></canvas>
+  <div class="np" aria-live="polite">
+   <p class="t" id="npTitle">Ready</p>
+   <span id="npBadge"></span>
+   <p class="a" id="npArtist">Pick a song or press Play</p>
+   <div class="m" id="npMeta"></div>
+  </div>
+  <div class="seek"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek"><span id="tDur">0:00</span></div>
+  <div class="ctl">
+   <button class="btn" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+   <button class="btn big" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4v16l13-8z"/></svg></button>
+   <button class="btn" id="stop" aria-label="Stop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+   <button class="btn" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+   <button class="btn" id="shuf" aria-pressed="false" title="Shuffle (S)">⤨ Shuffle</button>
+   <button class="btn" id="rep" title="Repeat (R)">↻ Repeat: off</button>
+   <div class="vol"><span aria-hidden="true">🔊</span><input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></div>
+  </div>
+  <div class="vizsel" id="vizsel" role="group" aria-label="Visualizer"></div>
+  <div class="fix" id="fix" hidden>
+   <p id="fixMsg"><b>Find it:</b> this song has no saved link yet. Search, open the right match, copy its address and paste it here.</p>
+   <div class="row" id="fixLinks"></div>
+   <div class="row" style="margin-top:8px"><input id="fixUrl" placeholder="Paste a YouTube, SoundCloud or Bandcamp link" aria-label="Song link"><button class="btn" id="fixSave">Save link</button></div>
+  </div>
+  <a class="btn" id="openOut" target="_blank" rel="noopener" hidden style="margin-top:12px">Open this song in a new tab ↗</a>
+  <p class="note" id="deckNote"></p>
+ </section>
+
+ <section class="panel queue" aria-label="Queue">
+  <h2>QUEUE <span id="qInfo"></span></h2>
+  <ol class="list" id="qlist" style="max-height:360px"></ol>
+ </section>
+
+ <section class="panel lib" aria-label="Library">
+  <h2>LIBRARY <span id="libInfo"></span></h2>
+  <div class="pl" id="pl" role="group" aria-label="Lists"></div>
+  <div class="filters">
+   <input id="q" type="search" placeholder="Search songs, artists, notes  ( / )" aria-label="Search">
+   <select id="fSrc" aria-label="Plays from"><option value="">Plays from: any</option><option value="yt">YouTube</option><option value="sc">SoundCloud</option><option value="bc">Bandcamp</option><option value="web">Other link</option><option value="find">Needs a link</option><option value="bad">Marked broken</option></select>
+   <select id="fFound" aria-label="Where I saved it"><option value="">Saved in: anywhere</option></select>
+  </div>
+  <div class="legend"><span><i class="dot yt"></i>YouTube</span><span><i class="dot sc"></i>SoundCloud</span><span><i class="dot bc"></i>Bandcamp</span><span><i class="dot" style="background:var(--warn)"></i>Needs a link</span><span><i class="dot bad"></i>Broken</span></div>
+  <div class="ctl" style="margin-top:10px"><button class="btn" id="playView">▶ Play these</button><button class="btn" id="newPl">+ Playlist</button><button class="btn" id="copyCsv">Copy list with my links</button></div>
+  <ol class="list" id="llist"></ol>
+ </section>
+</div>
+
+<div id="site" hidden><div class="cap"><span id="siteName">Player</span><span>source player</span></div><div id="ytbox"><div id="ytp"></div></div><div id="scbox"></div></div>
+
+<dialog id="keys"><h2>KEYBOARD</h2><div class="keys">
+ <kbd>Space</kbd><span>Play / pause</span><kbd>→</kbd><span>Next song</span><kbd>←</kbd><span>Previous song</span>
+ <kbd>↑ ↓</kbd><span>Volume</span><kbd>Shift ← →</kbd><span>Seek 10 seconds</span><kbd>S</kbd><span>Shuffle</span><kbd>R</kbd><span>Repeat mode</span>
+ <kbd>V</kbd><span>Next visualizer</span><kbd>/</kbd><span>Search the library</span><kbd>F</kbd><span>Find a link for this song</span></div>
+ <p><button class="btn" id="keysClose">Close</button></p></dialog>
+
+<dialog id="plDlg"><h2>NEW PLAYLIST</h2><input id="plName" placeholder="Playlist name" aria-label="Playlist name"><p class="note">Add songs with the ＋ button in the library.</p><p class="ctl"><button class="btn" id="plOk">Create</button><button class="btn" id="plCancel">Cancel</button></p></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="player.js"></script>
+</body>
+</html>
