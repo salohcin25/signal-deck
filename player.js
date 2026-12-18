@@ -23,7 +23,7 @@ function kindOf(url) {
   return 'web';
 }
 const ytId = url => (url.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
-const urlOf = s => st.links[s.n] || s.link || '';
+const urlOf = s => st.links[s.n] || (s.kind === 'yt' || s.kind === 'sc' ? s.link : '') || s.auto || s.link || '';
 const kind = s => kindOf(urlOf(s));
 const name = s => s.title || '(untitled)';
 
@@ -210,12 +210,13 @@ function show() {
   $('npTitle').textContent = name(s);
   $('npArtist').textContent = s.artist || 'Unknown artist';
   $('npBadge').innerHTML = '<span class="badge b-' + k + '">' + esc(SRC_NAME[k]) + '</span>';
-  $('npMeta').innerHTML = '<span>#' + s.n + '</span><span>Saved: ' + esc(s.foundIn) + (s.saved ? ' (' + esc(s.saved) + ')' : '') + '</span>' + (s.where ? '<span>Look on: ' + esc(s.where) + '</span>' : '') + (s.note ? '<span>' + esc(s.note.replace(/https?:\/\/\S+/g, '').replace(/[;:\s]+$/, '')) + '</span>' : '') + (st.bad[s.n] ? '<span style="color:var(--bad)">Marked broken</span>' : '');
+  $('npMeta').innerHTML = '<span>#' + s.n + '</span><span>Saved: ' + esc(s.foundIn) + (s.saved ? ' (' + esc(s.saved) + ')' : '') + '</span>' + (s.where ? '<span>Look on: ' + esc(s.where) + '</span>' : '') + (s.note ? '<span>' + esc(s.note.replace(/https?:\/\/\S+/g, '').replace(/[;:\s]+$/, '')) + '</span>' : '') + (st.bad[s.n] ? '<span style="color:var(--bad)">Marked broken</span>' : '') + (s.auto && !st.links[s.n] && urlOf(s) === s.auto ? '<span>Link found by search. Wrong song? Paste a better one below.</span>' : '');
   const out = $('openOut');
   const live = can(k);
   out.hidden = live || (P.embed && k === 'find'); out.href = /^https:\/\//.test(u) ? u : s.search.yt; out.textContent = (u ? 'Open on ' + (SRC_NAME[k] === 'Web link' ? 'its page' : SRC_NAME[k]) : 'Open a YouTube search') + ' \u2197';
-  $('fix').hidden = !(k === 'find' || st.bad[s.n] || k === 'bc' || k === 'web');
+  $('fix').hidden = !(k === 'find' || st.bad[s.n] || k === 'bc' || k === 'web' || (s.auto && urlOf(s) === s.auto));
   $('fixMsg').innerHTML = k === 'find' ? '<b>Find it:</b> no link saved yet. Search, open the right match, copy its address and paste it here.'
+    : (s.auto && urlOf(s) === s.auto && !st.bad[s.n]) ? '<b>Right song?</b> This link was found by searching. If it\u2019s the wrong one, find the right one and paste it here.'
     : st.bad[s.n] ? '<b>Fix it:</b> this link didn\u2019t load. Find another copy and paste its address here.'
     : '<b>Better link?</b> ' + (k === 'bc' ? 'Bandcamp has no player that outside controls can drive, so it opens in a tab.' : 'This link isn\u2019t a YouTube or SoundCloud song.') + ' A YouTube or SoundCloud link plays right here.';
   $('fixLinks').innerHTML = [['yt', 'Search YouTube'], ['sc', 'Search SoundCloud'], ['bc', 'Search Bandcamp'], ['apple', 'Apple Music']].filter(([x]) => s.search[x]).map(([x, l]) => '<a class="btn" target="_blank" rel="noopener" href="' + esc(s.search[x]) + '">' + l + ' \u2197</a>').join('');
@@ -237,8 +238,8 @@ function saveFix() {
 // ---------- export a copy (the original CSV is never changed) ----------
 function csv() {
   const c = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const head = ['#', 'Artist', 'Song or album', 'Where to find it', 'Link', 'My link', 'Status', 'Found in', 'Where you saved it', 'Note'];
-  return [head.map(c).join(','), ...songs.map(s => [s.n, s.artist, s.title, s.where, s.link, st.links[s.n] || '', st.bad[s.n] ? 'broken' : kind(s) === 'find' ? 'needs link' : 'ok', s.foundIn, s.saved, s.note].map(c).join(','))].join('\r\n');
+  const head = ['#', 'Artist', 'Song or album', 'Where to find it', 'Link', 'Found by search', 'My link', 'Status', 'Found in', 'Where you saved it', 'Note'];
+  return [head.map(c).join(','), ...songs.map(s => [s.n, s.artist, s.title, s.where, s.link, s.auto || '', st.links[s.n] || '', st.bad[s.n] ? 'broken' : kind(s) === 'find' ? 'needs link' : 'ok', s.foundIn, s.saved, s.note].map(c).join(','))].join('\r\n');
 }
 
 // ---------- visualizer (animated; site players don't share their audio) ----------
